@@ -160,9 +160,11 @@ export default function ExcluirContaPage() {
                         biografia, redes sociais e depoimentos publicados,
                         inclusive fotos e nomes de alunos que apareciam nela,
                         o financeiro (cobranças lançadas, mensalidades
-                        automáticas e preferências de aviso) e a página
+                        automáticas e preferências de aviso), a página
                         pública, com os interessados que pediram contato por
-                        ela e o contador de visitas.
+                        ela e o contador de visitas, e os desafios de
+                        captação, com os inscritos (nome, e-mail e telefone).
+                        O link público de cada desafio sai do ar.
                     </li>
                 </ul>
                 <p className="mb-0">
