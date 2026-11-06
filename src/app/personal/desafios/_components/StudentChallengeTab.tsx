@@ -55,6 +55,7 @@ import {
     type StudentChallengePersonal,
     type StudentChallengeLeaderboard as Leaderboard,
 } from '@/libs/studentChallengeService';
+import { challengeTemplates, type ChallengeTemplate } from '@/libs/challengeTemplates';
 import s from '../desafios.module.css';
 
 function todayISO(offsetDays = 0) {
@@ -280,6 +281,20 @@ export default function StudentChallengeTab() {
             ),
         [selectedStudentIds.length, activeStudents.length, startDate, endDate],
     );
+
+    // Modelos prontos (Lancamento/03 canal 2): um toque preenche o formulário
+    // e marca todos os alunos ativos; o personal revisa e cria.
+    const templates = useMemo(() => challengeTemplates(), []);
+    function applyTemplate(t: ChallengeTemplate) {
+        setName(t.name);
+        setDescription(t.description);
+        setStartDate(t.start);
+        setEndDate(t.end);
+        setCreateMode('individual');
+        setCreateGoal('');
+        setSelectedStudentIds(activeStudents.map((st) => st.id));
+        setFormError('');
+    }
 
     async function handleCreate(e: React.FormEvent) {
         e.preventDefault();
@@ -1084,6 +1099,31 @@ export default function StudentChallengeTab() {
                         {formError && (
                             <div className={s.errorMsg}>{formError}</div>
                         )}
+                        <div>
+                            <span className={s.label} id="challenge-templates-label">
+                                Começar de um modelo
+                            </span>
+                            <div
+                                className={s.templateRow}
+                                role="group"
+                                aria-labelledby="challenge-templates-label"
+                            >
+                                {templates.map((t) => (
+                                    <button
+                                        key={t.id}
+                                        type="button"
+                                        className={s.btnAction}
+                                        onClick={() => applyTemplate(t)}
+                                    >
+                                        {t.label}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className={s.cardMeta}>
+                                Preenche nome, regras e datas e marca todos os
+                                alunos ativos. Dá para ajustar antes de criar.
+                            </p>
+                        </div>
                         <div>
                             <label className={s.label}>Nome do desafio</label>
                             <input

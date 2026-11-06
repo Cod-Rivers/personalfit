@@ -521,6 +521,20 @@
     flex-wrap: wrap;
 }
 
+/* Modelos prontos no formulário de novo desafio: quebram linha no celular. */
+.templateRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.templateRow .btnAction {
+    white-space: normal;
+    max-width: 100%;
+    text-align: left;
+}
+
 .goalRow .input {
     flex: 1;
     min-width: 8rem;

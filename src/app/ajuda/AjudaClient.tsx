@@ -2945,6 +2945,11 @@ const personalSections: HelpSection[] = [
                         <strong>fim</strong> (o fim precisa ser depois do
                         início) e a{' '}
                         <Link href="#desafios-modalidades">modalidade</Link>.
+                        Para começar rápido, toque num{' '}
+                        <strong>modelo pronto</strong> (&ldquo;30 dias, 12
+                        treinos&rdquo; e, na época, os de fim de ano e de
+                        janeiro): ele preenche nome, regras e datas e marca
+                        todos os alunos ativos. Dá para ajustar antes de criar.
                     </li>
                     <li>
                         Marque os alunos a convidar. Só aparecem alunos com{' '}
