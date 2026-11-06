@@ -38,6 +38,7 @@ import { planRank, updateSessionPlanType } from '@/libs/session';
 import CountBadge from '@/components/atoms/CountBadge';
 import { getUnreadCommentCounts, type UnreadCommentCounts } from '@/libs/workoutCommentService';
 import { getMyPage, type MyPersonalPage } from '@/libs/leadService';
+import { reportPersonalActivation } from '@/libs/personalActivation';
 
 interface UserData {
     id: string;
@@ -116,6 +117,11 @@ export default function PersonalDashboard() {
         getUnreadCommentCounts()
             .then(setUnreadComments)
             .catch(() => {});
+    }, [user]);
+
+    // Conversão personal_activated para o Google Ads (-54): só no app.
+    useEffect(() => {
+        if (user?.id) void reportPersonalActivation(user.id);
     }, [user]);
 
     // Interessados novos (funil de vendas, -48): selo no atalho.

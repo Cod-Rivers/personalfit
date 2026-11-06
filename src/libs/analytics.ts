@@ -10,8 +10,19 @@
 
 import { nativeLogEvent } from './nativeBridge';
 
+/** `sign_up` continua para o funil já montado no Firebase. O Google Ads
+ *  importa conversão pelo NOME do evento (parâmetro não basta), então o
+ *  cadastro do personal sai também como `personal_sign_up`
+ *  (Lancamento/05_TRAFEGO_PAGO.md). */
 export function trackSignUp(role: 'personal' | 'student'): void {
     nativeLogEvent('sign_up', { method: role });
+    if (role === 'personal') nativeLogEvent('personal_sign_up');
+}
+
+/** Um aluno do personal concluiu o 1º treino em até 14 dias do cadastro.
+ *  Logado no aparelho do PERSONAL (ver libs/personalActivation.ts), uma vez. */
+export function trackPersonalActivated(): void {
+    nativeLogEvent('personal_activated');
 }
 
 /** Todo aluno adicionado, não só o primeiro: a ativação do personal

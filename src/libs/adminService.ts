@@ -390,6 +390,57 @@ export async function getSubscriptionSummary(params?: {
     return data;
 }
 
+/* ── Cadastros e ativação por origem (-54 passo 3) ── */
+
+export interface AcquisitionCounts {
+    personal_signups: number;
+    student_signups: number;
+    /** Personais cujo aluno concluiu o 1º treino em até 14 dias do cadastro. */
+    personals_activated: number;
+    /** Cadastrados há menos de 14 dias e ainda sem ativar: fora da taxa. */
+    personals_pending: number;
+}
+
+export interface AcquisitionWeek extends AcquisitionCounts {
+    /** Segunda-feira da semana (AAAA-MM-DD). */
+    week: string;
+    /** Todos os treinos concluídos na semana, de qualquer origem. */
+    workouts_completed: number;
+}
+
+export interface AcquisitionRefRow extends AcquisitionCounts {
+    /** Minúsculo; '' = cadastro sem ref. */
+    ref: string;
+}
+
+export interface AcquisitionCell extends AcquisitionCounts {
+    week: string;
+    ref: string;
+}
+
+export interface AcquisitionReport {
+    from: string;
+    to: string;
+    activation_window_days: number;
+    summary: AcquisitionCounts;
+    workouts_completed: number;
+    weeks: AcquisitionWeek[];
+    refs: AcquisitionRefRow[];
+    cells: AcquisitionCell[];
+}
+
+export async function getAcquisitionReport(params?: {
+    from?: string;
+    to?: string;
+}): Promise<AcquisitionReport> {
+    const q = new URLSearchParams();
+    if (params?.from) q.set('from', params.from);
+    if (params?.to) q.set('to', params.to);
+    const qs = q.toString() ? `?${q.toString()}` : '';
+    const { data } = await Api.get<AcquisitionReport>(`/admin/reports/acquisition${qs}`);
+    return data;
+}
+
 /* ── CSV Export ── */
 
 export async function exportCSV(endpoint: string, filename: string) {

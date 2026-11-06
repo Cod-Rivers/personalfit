@@ -44,6 +44,7 @@ import {
     FiDollarSign,
     FiShoppingBag,
     FiImage,
+    FiUserPlus,
 } from 'react-icons/fi';
 import type { IconType } from 'react-icons';
 
@@ -73,6 +74,11 @@ const AdminPartnershipReport = dynamic(
     () => import('@/components/organism/AdminPartnershipReport'),
     { ssr: false, loading: () => <div className="text-center py-4">Carregando…</div> },
 );
+// Cadastros e ativação por acquisition_ref, semana a semana (-54 passo 3).
+const AdminAcquisitionReport = dynamic(
+    () => import('@/components/organism/AdminAcquisitionReport'),
+    { ssr: false, loading: () => <div className="text-center py-4">Carregando…</div> },
+);
 const AdminSubscriptionChart = dynamic(
     () => import('./_components/AdminSubscriptionChart'),
     { ssr: false, loading: () => <div style={{ height: 260 }} /> },
@@ -93,6 +99,7 @@ type Section =
     | 'results'
     | 'poses'
     | 'relatorios'
+    | 'acquisition'
     | 'diagnostics';
 
 interface UserData {
@@ -191,6 +198,12 @@ export default function AdminDashboard() {
             fullAdminOnly: true,
         },
         {
+            key: 'acquisition',
+            label: 'Cadastros e ativação',
+            icon: FiUserPlus,
+            fullAdminOnly: true,
+        },
+        {
             key: 'diagnostics',
             label: 'Diagnóstico',
             icon: FiHeart,
@@ -281,6 +294,7 @@ export default function AdminDashboard() {
                 {section === 'store' && <AdminStore />}
                 {section === 'results' && <ResultsModeration />}
                 {section === 'relatorios' && <RelatoriosSection />}
+                {section === 'acquisition' && <AdminAcquisitionReport />}
                 {section === 'diagnostics' && <DiagnosticsSection />}
             </main>
         </div>
