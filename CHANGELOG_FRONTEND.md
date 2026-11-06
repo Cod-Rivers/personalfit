@@ -1059,3 +1059,8 @@
 ## 2026-11-05 16:54 — River (via Claude Code)
 **Resumo:** Commit e push feitos nos três repositórios, e o servidor e o site já estão no ar: os dois deploys do Cloud Build terminaram com sucesso. | Repositório | Commit | Changelog | Deploy | |---|---|---|---| | Servidor (Personal-fit-Back) | `bea4713` | `8119aea` | no ar | | Site (personalfit) | `81d259b` | `a67ddf3` | no ar | | App Android (VenafitApp) | `c200670` | `bf4440b` | só no GitHub, sem versão gerada | Quem está com o app atual não percebe diferença, porque o que entrou no servidor e no site só é usado pela versão nova do app. Nada disso foi testado num aparelho ainda. **App Android para mai…
 **Commits:** Google Play: aviso de pagamento pendente e compras recuperadas pelo app | Atualiza changelog
+
+## 2026-11-05 20:46 — River (via Claude Code)
+**Resumo:** O admin ganhou a seção **"Cadastros e ativação"**, com cadastros e personais ativados por origem do link (`?ref=`), semana a semana. O cadastro de personal no app agora também envia o evento `personal_sign_up`. Os testes e o TypeScript passam, mas **não abri a tela no navegador e nada foi commitado** desta parte. **Antes, o -48:** commitei sem push (servidor `26c8a56`, site `b0ecd7a`), porque o push publica em produção. O desafio de teste continua no banco de produção, sem apagar. **O que a tela mostra:** - **Totais:** personais e alunos cadastrados, personais ativados com a taxa contra a meta…
+**Arquivos:** AdminAcquisitionReport, adminService.ts, analytics.test.ts, analytics.ts, page.tsx
+**Commits:** /excluir-conta: cita os desafios de captação e os inscritos | Atualiza changelog
