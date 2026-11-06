@@ -1064,3 +1064,8 @@
 **Resumo:** O admin ganhou a seção **"Cadastros e ativação"**, com cadastros e personais ativados por origem do link (`?ref=`), semana a semana. O cadastro de personal no app agora também envia o evento `personal_sign_up`. Os testes e o TypeScript passam, mas **não abri a tela no navegador e nada foi commitado** desta parte. **Antes, o -48:** commitei sem push (servidor `26c8a56`, site `b0ecd7a`), porque o push publica em produção. O desafio de teste continua no banco de produção, sem apagar. **O que a tela mostra:** - **Totais:** personais e alunos cadastrados, personais ativados com a taxa contra a meta…
 **Arquivos:** AdminAcquisitionReport, adminService.ts, analytics.test.ts, analytics.ts, page.tsx
 **Commits:** /excluir-conta: cita os desafios de captação e os inscritos | Atualiza changelog
+
+## 2026-11-05 21:12 — River (via Claude Code)
+**Resumo:** O Desafio-modelo de 1 clique está pronto, com testes e lint passando, mas **sem commit** e sem ter aberto a tela no navegador. Os commits anteriores (servidor `34eaaa4`, site `3ff06f7`) estão feitos, sem push. Em **Desafios → Entre Alunos → + Novo desafio**, o formulário ganhou a linha **"Começar de um modelo"**. Um toque preenche nome, regras e datas e marca todos os alunos com vínculo ativo; o personal ajusta o que quiser e toca em "Criar desafio". | Modelo | Quando aparece | Datas | |---|---|---| | 30 dias, 12 treinos | sempre | de hoje a 29 dias depois | | Fim de ano: 12 até o Natal | até …
+**Arquivos:** AjudaClient.tsx, StudentChallengeTab.test.tsx, StudentChallengeTab.tsx, challengeTemplates.test.ts, challengeTemplates.ts, desafios.module.css
+**Commits:** Métricas do lançamento: tela "Cadastros e ativação" e eventos do personal | Atualiza changelog
