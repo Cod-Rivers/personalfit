@@ -16,6 +16,7 @@ import { formatCpfInput } from '@/libs/formatters';
 import { readAcquisitionRef } from '@/libs/acquisition';
 import { checkReferralCode, type ReferralCodeConfirmation } from '@/libs/referralPartnerService';
 import { trackSignUp } from '@/libs/analytics';
+import { PRIVACY_VERSION, TERMS_VERSION } from '@/libs/legalVersions';
 
 const TSignUp: FC = () => {
     const t = useTranslations('SignUpPage');
@@ -55,7 +56,7 @@ const TSignUp: FC = () => {
 
     const submit = async (form: SignUpFormData) => {
         if (!acceptedTerms) {
-            setError('É necessário aceitar a Política de Privacidade para continuar.');
+            setError('É necessário aceitar os Termos de Uso e a Política de Privacidade para continuar.');
             return;
         }
         setLoading(true);
@@ -70,6 +71,9 @@ const TSignUp: FC = () => {
             password: form.password,
             role,
             ref: readAcquisitionRef() || undefined,
+            // O servidor grava as versões aceitas (users.legal_acceptance).
+            terms_version: TERMS_VERSION,
+            privacy_version: PRIVACY_VERSION,
         };
 
         try {
@@ -257,7 +261,11 @@ const TSignUp: FC = () => {
                             onChange={(e) => setAcceptedTerms(e.target.checked)}
                         />
                         <label className="form-check-label" htmlFor="accept-terms" style={{ fontSize: 13 }}>
-                            Li e aceito a{' '}
+                            Li e aceito os{' '}
+                            <ExternalLink href="/termos-de-uso">
+                                Termos de Uso
+                            </ExternalLink>{' '}
+                            e a{' '}
                             <ExternalLink href="/politica-privacidade">
                                 Política de Privacidade
                             </ExternalLink>{' '}

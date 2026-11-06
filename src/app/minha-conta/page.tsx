@@ -184,8 +184,8 @@ export default function MinhaContaPage() {
                     Gerencie os dados da sua conta. Veja também nossa{' '}
                     <Link href="/politica-privacidade">
                         Política de Privacidade
-                    </Link>
-                    .
+                    </Link>{' '}
+                    e os <Link href="/termos-de-uso">Termos de Uso</Link>.
                 </p>
 
                 {/* Dados do perfil — retificação (Art. 18, III LGPD) */}

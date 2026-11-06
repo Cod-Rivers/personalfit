@@ -35,6 +35,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             changeFrequency: 'yearly',
             priority: 0.2,
         },
+        {
+            url: `${SITE_URL}/termos-de-uso`,
+            changeFrequency: 'yearly',
+            priority: 0.2,
+        },
     ];
     const res = await fetchStore<StoreSitemap>('/store/sitemap');
     if (!res.ok) return fixed;

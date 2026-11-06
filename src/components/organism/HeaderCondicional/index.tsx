@@ -14,6 +14,7 @@ const PUBLIC_PATHS = [
     '/cadastro',
     '/esqueceu-senha',
     '/politica-privacidade',
+    '/termos-de-uso',
     '/excluir-conta',
 ];
 

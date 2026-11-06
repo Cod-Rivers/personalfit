@@ -54,6 +54,8 @@ const Footer: React.FC = () => {
                         Política de Privacidade
                     </Link>
                     {' · '}
+                    <Link href="/termos-de-uso">Termos de Uso</Link>
+                    {' · '}
                     <Link href="/excluir-conta">Excluir conta</Link>
                 </p>
             </div>

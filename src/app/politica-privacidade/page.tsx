@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { FiArrowLeft } from 'react-icons/fi';
 import ExternalLink from '@/components/atoms/ExternalLink';
+import { PRIVACY_VERSION, legalDateLabel } from '@/libs/legalVersions';
 
 export const metadata = {
     title: 'Política de Privacidade — Venafit',
@@ -16,7 +17,7 @@ export default function PoliticaPrivacidadePage() {
         <div className="container py-5" style={{ maxWidth: 800 }}>
             <h1 className="mb-1 fw-bold">Política de Privacidade</h1>
             <p className="text-secondary mb-4">
-                Última atualização: 15 de outubro de 2026.
+                Última atualização: {legalDateLabel(PRIVACY_VERSION)}.
             </p>
 
             <section className="mb-4">
