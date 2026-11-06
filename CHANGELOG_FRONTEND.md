@@ -1069,3 +1069,12 @@
 **Resumo:** O Desafio-modelo de 1 clique está pronto, com testes e lint passando, mas **sem commit** e sem ter aberto a tela no navegador. Os commits anteriores (servidor `34eaaa4`, site `3ff06f7`) estão feitos, sem push. Em **Desafios → Entre Alunos → + Novo desafio**, o formulário ganhou a linha **"Começar de um modelo"**. Um toque preenche nome, regras e datas e marca todos os alunos com vínculo ativo; o personal ajusta o que quiser e toca em "Criar desafio". | Modelo | Quando aparece | Datas | |---|---|---| | 30 dias, 12 treinos | sempre | de hoje a 29 dias depois | | Fim de ano: 12 até o Natal | até …
 **Arquivos:** AjudaClient.tsx, StudentChallengeTab.test.tsx, StudentChallengeTab.tsx, challengeTemplates.test.ts, challengeTemplates.ts, desafios.module.css
 **Commits:** Métricas do lançamento: tela "Cadastros e ativação" e eventos do personal | Atualiza changelog
+
+## 2026-11-05 21:26 — River (via Claude Code)
+**Resumo:** Rascunhei os Termos de Uso, coloquei os dois documentos no checkbox do cadastro e o servidor passou a gravar a versão aceita. Testes, TypeScript e lint passam, mas **nada foi commitado**: o texto precisa da sua leitura antes, porque vira compromisso com o usuário. **O que mudou:** - **Página nova `/termos-de-uso`**, com 15 seções. O texto está em [termos-de-uso/page.tsx](personalfit/src/app/termos-de-uso/page.tsx). - Entre os temas: o que o Venafit é e não é, saúde e segurança, conta, planos e cancelamento, loja, conteúdo, condutas proibidas e foro. - Abre sem login e entrou no sitemap, no rod…
+**Arquivos:** SignUp.test.tsx, index.tsx, legalVersions.ts, page.tsx, sitemap.ts, termos-de-uso
+**Commits:** Desafio entre alunos: modelos prontos de 1 toque | Atualiza changelog
+
+## 2026-11-05 21:28 — River (via Claude Code)
+**Resumo:** Foi só uma explicação sobre uma cláusula que eu **deixei de fora**. Não é nada que você precise fazer. Muitos Termos de Uso, sobretudo de empresas americanas, trazem uma cláusula assim: > "Se o serviço causar algum prejuízo a você, o máximo que pagaremos é o valor que você nos pagou nos últimos 12 meses." Isso é o "limite de indenização": a empresa tenta fixar um teto para o quanto teria de pagar se fosse condenada a reparar um dano. Um exemplo: o app perde todo o histórico de treinos de um personal por falha nossa, e ele pede reparação. Com a cláusula, o valor ficaria travado no que ele pagou…
+**Arquivos:** CHANGELOG_FRONTEND.md
