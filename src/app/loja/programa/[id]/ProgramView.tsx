@@ -12,6 +12,8 @@ import {
     type StoreProgramDetail,
 } from '@/libs/storeService';
 import { saveStoreSaleRef } from '@/libs/storeSaleRef';
+import { isInstagramUrl, toEmbedUrl } from '@/libs/exerciseVideoService';
+import type { StorePlanSampleVideo } from '@/libs/planningService';
 import ResultCardView, { RESULTS_DISCLAIMER } from '@/components/features/results/ResultCardView';
 import rs from '@/components/features/results/results.module.css';
 import {
@@ -29,9 +31,10 @@ import { useStoreGuard } from '../../_components/useStoreGuard';
 import s from '../../loja.module.css';
 
 /** Página do programa: ficha, autor, estrelas, comentários de quem comprou
- *  e só a PRÉVIA do plano — estrutura e grupos musculares de cada treino e os
- *  nomes dos exercícios do 1º treino, nunca séries nem repetições (§5.6 do
- *  plano da loja). Pública desde a fase 3: o servidor manda o programa
+ *  e só a PRÉVIA do plano — estrutura e grupos musculares de cada treino,
+ *  até 3 exercícios de exemplo de cada um, com 1 ou 2 vídeos, nunca séries
+ *  nem repetições (§5.6 do plano da loja). Pública desde a fase 3: o
+ *  servidor manda o programa
  *  (initial), e sem login a compra passa pelo cadastro. */
 export default function ProgramView({
     id,
@@ -92,6 +95,9 @@ export default function ProgramView({
         equipment: equipmentLabel(program.equipment),
     });
     const trainings = program.preview?.trainings ?? [];
+    const sampleVideos = (program.preview?.sample_videos ?? []).filter(
+        (v) => v.video_url && !isInstagramUrl(v.video_url),
+    );
     const reviews = program.reviews ?? [];
     const checkout = `/pagamento?produto=programa&programId=${program.id}`;
 
@@ -171,6 +177,22 @@ export default function ProgramView({
                 <section className={s.section}>
                     <h2 className={s.sectionTitle}>Pré-requisitos</h2>
                     <p className={s.text}>{program.prerequisites}</p>
+                </section>
+            )}
+
+            {sampleVideos.length > 0 && (
+                <section className={s.section} aria-labelledby="exemplos">
+                    <h2 id="exemplos" className={s.sectionTitle}>
+                        Veja alguns exercícios
+                    </h2>
+                    <p className={s.meta}>
+                        Exemplos de demonstração que vêm no plano.
+                    </p>
+                    <div className={s.sampleVideos}>
+                        {sampleVideos.map((v) => (
+                            <SampleVideo key={v.video_url} video={v} />
+                        ))}
+                    </div>
                 </section>
             )}
 
@@ -327,5 +349,44 @@ export default function ProgramView({
                 </section>
             )}
         </div>
+    );
+}
+
+/** Um vídeo de exemplo: YouTube/Vimeo/TikTok pelo player embutido (o mesmo
+ *  de ExerciseDetailCard), vídeo próprio pelo <video>. Short do YouTube e
+ *  vídeo próprio ficam em pé (9:16), o resto em 16:9. */
+function SampleVideo({ video }: { video: StorePlanSampleVideo }) {
+    const embed = toEmbedUrl(video.video_url);
+    const vertical =
+        !embed || video.video_url.includes('youtube.com/shorts/');
+    return (
+        <figure className={s.sampleVideo}>
+            <div
+                className={s.sampleVideoFrame}
+                style={{ aspectRatio: vertical ? '9 / 16' : '16 / 9' }}
+            >
+                {embed ? (
+                    <iframe
+                        src={embed}
+                        title={`Vídeo: ${video.name}`}
+                        loading="lazy"
+                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                    />
+                ) : (
+                    <video
+                        src={video.video_url}
+                        poster={video.video_thumb || undefined}
+                        controls
+                        playsInline
+                        preload="none"
+                    />
+                )}
+            </div>
+            <figcaption className={s.sampleVideoCaption}>
+                <strong>{video.name}</strong>
+                {video.training && <span>{video.training}</span>}
+            </figcaption>
+        </figure>
     );
 }

@@ -91,6 +91,45 @@ describe('/loja/programa/[id]', () => {
         expect(readStoreSaleRef()).toBe('CARLA');
     });
 
+    it('mostra os vídeos de exemplo: YouTube pelo player embutido, vídeo próprio pelo <video>', async () => {
+        vi.mocked(getStoreProgram).mockResolvedValue({
+            ...PROGRAM,
+            preview: {
+                ...PROGRAM.preview,
+                sample_videos: [
+                    {
+                        name: 'Ponte',
+                        training: 'Treino A',
+                        video_url: 'https://www.youtube.com/shorts/abc123',
+                    },
+                    {
+                        name: 'Agachamento livre',
+                        training: 'Treino B',
+                        video_url: 'https://midia.example/agachamento.mp4',
+                        video_thumb: 'https://midia.example/agachamento.jpg',
+                    },
+                    {
+                        name: 'Instagram fora',
+                        video_url: 'https://www.instagram.com/reel/x',
+                    },
+                ],
+            },
+        });
+        const { container } = render(<ProgramView id="p1" initial={null} />);
+
+        expect(
+            await screen.findByRole('heading', { name: 'Veja alguns exercícios' }),
+        ).toBeInTheDocument();
+        expect(screen.getByTitle('Vídeo: Ponte')).toHaveAttribute(
+            'src',
+            'https://www.youtube.com/embed/abc123',
+        );
+        const own = container.querySelector('video');
+        expect(own).toHaveAttribute('src', 'https://midia.example/agachamento.mp4');
+        expect(own).toHaveAttribute('poster', 'https://midia.example/agachamento.jpg');
+        expect(screen.queryByText('Instagram fora')).not.toBeInTheDocument();
+    });
+
     it('programa fora de venda mostra o aviso', async () => {
         const { AxiosError } = await import('axios');
         vi.mocked(getStoreProgram).mockRejectedValue(

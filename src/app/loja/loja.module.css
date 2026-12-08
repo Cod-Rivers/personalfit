@@ -481,3 +481,48 @@
 .row > * {
     scroll-snap-align: start;
 }
+
+/* Vídeos de exemplo na página do programa. */
+.sampleVideos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 260px));
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.sampleVideo {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.sampleVideoFrame {
+    width: 100%;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--surface-1);
+    border: 1px solid var(--border-subtle);
+}
+
+.sampleVideoFrame iframe,
+.sampleVideoFrame video {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    object-fit: contain;
+}
+
+.sampleVideoCaption {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+}
+
+.sampleVideoCaption span {
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+}

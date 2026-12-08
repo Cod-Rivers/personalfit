@@ -942,8 +942,17 @@ export interface StorePlanTrainingPreview {
     name?: string;
     exercise_count: number;
     muscle_groups: string[];
-    /** Só no 1º treino: uma amostra do que o aluno vai fazer. */
+    /** Amostra do treino: até 3 exercícios, sem repetir. */
     exercise_names?: string[];
+}
+
+/** Exercício de exemplo com vídeo na prévia da loja. */
+export interface StorePlanSampleVideo {
+    name: string;
+    /** "Treino A". */
+    training?: string;
+    video_url: string;
+    video_thumb?: string;
 }
 
 /** O que a vitrine mostra de um plano antes da compra (StorePlanPreviewResponse
@@ -960,6 +969,8 @@ export interface StorePlanPreview {
     cover_video_thumb?: string;
     cover_video_url?: string;
     trainings: StorePlanTrainingPreview[];
+    /** Até 2 exercícios com vídeo, de treinos diferentes. */
+    sample_videos?: StorePlanSampleVideo[];
 }
 
 /* ── Plano montado pelo PRÓPRIO aluno ──────────────────────────────────────
