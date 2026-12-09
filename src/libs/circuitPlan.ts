@@ -26,6 +26,25 @@ export interface CircuitExercise {
     series_label?: string;
     /** Descanso prescrito em segundos. Só o do último exercício conta. */
     rest?: number;
+    /** Segundos por repetição para o avanço automático (ver
+     * secondsPerRepFromText). Sem ele, DEFAULT_SECONDS_PER_REP. */
+    secondsPerRep?: number;
+}
+
+/** Ritmo padrão de uma repetição quando a prescrição não diz a cadência. */
+export const DEFAULT_SECONDS_PER_REP = 3;
+
+/** Segundos por repetição a partir da cadência escrita pelo personal
+ * ("Cadência 3-1-1" = 5 s; "2-0-2" = 4 s). Sem cadência: o padrão. A soma
+ * fica entre 1 e 10 s, para um texto estranho não virar um passo de minutos. */
+export function secondsPerRepFromText(text?: string): number {
+    const m = text?.match(/(\d{1,2})\s*-\s*(\d{1,2})\s*-\s*(\d{1,2})(?:\s*-\s*(\d{1,2}))?/);
+    if (!m) return DEFAULT_SECONDS_PER_REP;
+    const sum = m
+        .slice(1)
+        .filter(Boolean)
+        .reduce((acc, n) => acc + Number(n), 0);
+    return Math.min(10, Math.max(1, sum));
 }
 
 export type CircuitStep =
@@ -40,6 +59,9 @@ export type CircuitStep =
           seconds: number | null;
           /** Rótulo da série manual ("12 reps", texto livre). */
           target?: string;
+          /** Série por repetições com tempo ESTIMADO (avanço automático):
+           * `seconds` é reps × segundos por rep, e `target` continua. */
+          estimated?: boolean;
       }
     | { kind: 'rest'; round: number; seconds: number }
     /** Recuperação curta ENTRE exercícios da mesma rodada (modo tabata). */
@@ -48,6 +70,10 @@ export type CircuitStep =
 export interface CircuitOptions {
     /** Segundos de recuperação entre os exercícios da rodada; 0 = sem. */
     recoverySeconds?: number;
+    /** Avanço automático, escolha de quem executa: série por repetições
+     * ganha um tempo estimado e o circuito segue sozinho ao zerar. Texto
+     * livre (pirâmide 12-10-8) continua manual. */
+    autoAdvance?: boolean;
 }
 
 export interface CircuitPlan {
@@ -55,10 +81,65 @@ export interface CircuitPlan {
     steps: CircuitStep[];
 }
 
-export function buildCircuitPlan(
+/** Lê o texto livre de séries que o personal escreve no lugar dos números
+ * ("3 voltas de 1 minuto", "voltas de 40 s", "4 rodadas"): quantas rodadas e
+ * quanto tempo cada uma. null no que o texto não diz. */
+export function parseSeriesLabel(label?: string): {
+    rounds: number | null;
+    seconds: number | null;
+} {
+    const text = (label ?? '').toLowerCase();
+    const r = text.match(
+        /(\d{1,2})\s*(?:x\b|voltas?\b|rodadas?\b|s[ée]ries?\b|rounds?\b)/,
+    );
+    const d = text.match(
+        // Unidade seguida de fim, espaço ou pontuação: "\b" não serve, porque
+        // "3 séries" tem "é" (fora de \w) logo depois do "s".
+        /(\d{1,3})\s*(min(?:uto)?s?|seg(?:undo)?s?|s|['′"″])(?=$|[\s.,;)/])/,
+    );
+    let seconds: number | null = null;
+    if (d) {
+        const n = Number(d[1]);
+        seconds = /^min|['′]/.test(d[2]) ? n * 60 : n;
+        if (seconds <= 0 || seconds > 3600) seconds = null;
+    }
+    const rounds = r ? Number(r[1]) : null;
+    return { rounds: rounds && rounds > 0 ? rounds : null, seconds };
+}
+
+/** Exercício do bloco prescrito só em texto livre (séries vazias) entra em
+ * todas as rodadas: o nº de voltas do texto, senão o dos outros exercícios,
+ * senão 1. Com duração no texto ("de 1 minuto"), vira série cronometrada.
+ * Antes ele ficava de fora: num circuito de 6 com 4 assim, a janela mostrava
+ * só 2 exercícios (relato do personal, 2026-12). */
+export function normalizeCircuitExercises(
     exercises: CircuitExercise[],
+): CircuitExercise[] {
+    const othersRounds = exercises.reduce(
+        (max, e) => Math.max(max, e.series?.length ?? 0),
+        0,
+    );
+    return exercises.map((e) => {
+        if ((e.series?.length ?? 0) > 0 || !e.series_label?.trim()) return e;
+        const parsed = parseSeriesLabel(e.series_label);
+        const rounds = parsed.rounds ?? (othersRounds || 1);
+        if (parsed.seconds) {
+            return {
+                ...e,
+                series: Array(rounds).fill(parsed.seconds),
+                timed: true,
+                series_label: undefined,
+            };
+        }
+        return { ...e, series: Array(rounds).fill(0) };
+    });
+}
+
+export function buildCircuitPlan(
+    input: CircuitExercise[],
     options: CircuitOptions = {},
 ): CircuitPlan {
+    const exercises = normalizeCircuitExercises(input);
     const recovery = Math.max(0, Math.floor(options.recoverySeconds ?? 0));
     const rounds = exercises.reduce(
         (max, e) => Math.max(max, e.series?.length ?? 0),
@@ -72,13 +153,25 @@ export function buildCircuitPlan(
         inRound.forEach((e, position) => {
             const value = e.series[r];
             const isTimed = !!e.timed && !e.series_label && value > 0;
+            const isEstimated =
+                !!options.autoAdvance &&
+                !e.timed &&
+                !e.series_label &&
+                value > 0;
             steps.push({
                 kind: 'work',
                 round: r + 1,
                 position,
                 roundSize: inRound.length,
                 name: e.name,
-                seconds: isTimed ? value : null,
+                seconds: isTimed
+                    ? value
+                    : isEstimated
+                      ? Math.round(
+                            value *
+                                (e.secondsPerRep ?? DEFAULT_SECONDS_PER_REP),
+                        )
+                      : null,
                 target: isTimed
                     ? undefined
                     : e.series_label
@@ -86,6 +179,7 @@ export function buildCircuitPlan(
                       : value > 0
                         ? `${value} reps`
                         : undefined,
+                ...(isEstimated ? { estimated: true } : {}),
             });
             const following = inRound[position + 1];
             if (following && recovery > 0) {
@@ -110,8 +204,9 @@ export function buildCircuitPlan(
  * um circuito só de repetições (a Escada, um bi-set 3×12) ficava sem descanso
  * entre as rodadas: cada exercício mostrava "siga direto" e só o último tinha
  * cronômetro. Num passo de repetições o aluno toca em "Feito" para seguir. */
-export function circuitGuides(exercises: CircuitExercise[]): boolean {
-    if (exercises.length < 2) return false;
+export function circuitGuides(input: CircuitExercise[]): boolean {
+    if (input.length < 2) return false;
+    const exercises = normalizeCircuitExercises(input);
     const timedWork = exercises.some(
         (e) => e.timed && !e.series_label && e.series?.some((v) => v > 0),
     );
@@ -145,6 +240,12 @@ export const GROUP_RECOVERY_PRESETS = [
     { seconds: 60, label: 'Recuperação 60 s' },
 ] as const;
 
+/** Selo da recuperação no cronômetro: "Tabata" só no clássico de 10 s; o
+ * resto é recuperação (antes todo valor saía como "Tabata · 15 s"). */
+export function recoveryBadgeLabel(seconds: number): string {
+    return seconds === 10 ? 'Tabata · 10 s' : `Recuperação ${seconds} s`;
+}
+
 /** Recuperação prescrita para o bloco: a de qualquer exercício dele (o
  * personal grava a mesma em todos; um exercício recém-juntado ao bloco pode
  * ainda não tê-la). */
@@ -161,9 +262,10 @@ export function blockRecoverySeconds(
  * rodadas. Só "sem descanso entre os exercícios" fazia o aluno achar que o
  * circuito não tinha descanso nenhum, quando ele vem entre as rodadas. */
 export function blockRestLabel(
-    exercises: CircuitExercise[],
+    input: CircuitExercise[],
     recoverySeconds: number,
 ): string {
+    const exercises = normalizeCircuitExercises(input);
     const between =
         recoverySeconds > 0
             ? `${recoverySeconds} s de recuperação entre os exercícios`

@@ -916,6 +916,22 @@
     gap: 8px;
 }
 
+/* Prévia do circuito como o aluno vai ver (ver circuitPreview). */
+.circuitPreview {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+.circuitWarning {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--amber-text);
+    line-height: 1.4;
+}
+
 .comboChip {
     display: inline-flex;
     align-items: center;

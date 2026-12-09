@@ -52,6 +52,7 @@ import {
     blockRecoverySeconds,
     blockRestLabel,
     circuitGuides,
+    secondsPerRepFromText,
     type CircuitExercise,
 } from '@/libs/circuitPlan';
 import ExerciseDetailCard from '../../../../components/features/ExerciseDetailCard';
@@ -138,6 +139,7 @@ function toCircuit(group: ExerciseLog[]): CircuitExercise[] {
         timed: e.timed,
         series_label: e.series_label,
         rest: e.restTime,
+        secondsPerRep: secondsPerRepFromText(e.comments),
     }));
 }
 

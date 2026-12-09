@@ -22,6 +22,7 @@ import { formatCountdown } from '@/hooks/useRestCountdown';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import {
     buildCircuitPlan,
+    recoveryBadgeLabel,
     type CircuitExercise,
     type CircuitStep,
 } from '@/libs/circuitPlan';
@@ -46,6 +47,10 @@ import {
     saveCircuitProgress,
 } from '@/libs/circuitProgress';
 import { getTimerSoundSettings } from '@/libs/timerSoundSettings';
+import {
+    getCircuitAutoAdvance,
+    setCircuitAutoAdvance,
+} from '@/libs/circuitAutoAdvance';
 import {
     playTimerSound,
     preloadTimerSounds,
@@ -131,13 +136,33 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
         // Pela assinatura: quem chama monta o array a cada render, e um plano
         // novo reiniciaria o relógio a cada tick.
         const signature = JSON.stringify(exercises);
+        // O avanço automático fica fora da assinatura: ele só muda o tempo
+        // dos passos (o roteiro tem o mesmo tamanho), então trocar a opção no
+        // meio do circuito não recomeça nem apaga o andamento guardado.
         const planSignature = `${signature}|${recoverySeconds}`;
+        // Lido depois da montagem: no servidor não há localStorage.
+        const [autoAdvance, setAutoAdvance] = useState(false);
+        useEffect(() => {
+            setAutoAdvance(getCircuitAutoAdvance());
+        }, []);
+        const toggleAutoAdvance = () => {
+            setAutoAdvance((on) => {
+                setCircuitAutoAdvance(!on);
+                return !on;
+            });
+        };
         const plan = useMemo(
             () =>
                 buildCircuitPlan(JSON.parse(signature) as CircuitExercise[], {
                     recoverySeconds,
+                    autoAdvance,
                 }),
-            [signature, recoverySeconds],
+            [signature, recoverySeconds, autoAdvance],
+        );
+        const hasRepSteps = plan.steps.some(
+            (s) =>
+                s.kind === 'work' &&
+                (s.estimated || (s.seconds == null && !!s.target)),
         );
         const { steps, rounds } = plan;
 
@@ -394,7 +419,7 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                         Circuito
                         {recoverySeconds > 0 && (
                             <span className={styles.badge}>
-                                Tabata · {recoverySeconds} s
+                                {recoveryBadgeLabel(recoverySeconds)}
                             </span>
                         )}
                     </span>
@@ -404,6 +429,21 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                                 ? `${rounds} ${rounds === 1 ? 'rodada' : 'rodadas'} concluídas`
                                 : `Rodada ${Math.min(queueRound, rounds)} de ${rounds}`}
                         </span>
+                        {hasRepSteps && (
+                            <button
+                                type="button"
+                                className={styles.autoToggle}
+                                aria-pressed={autoAdvance}
+                                onClick={toggleAutoAdvance}
+                                title={
+                                    autoAdvance
+                                        ? 'Avança sozinho pelo tempo estimado de cada série. Toque para esperar o "Feito".'
+                                        : 'Espera você tocar em "Feito". Toque para avançar sozinho pelo tempo estimado.'
+                                }
+                            >
+                                Avançar sozinho
+                            </button>
+                        )}
                         <TimerSoundToggle />
                     </span>
                 </div>
@@ -424,6 +464,10 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                             : ', sem descanso entre eles'}
                         . O descanso vem no fim de cada rodada. Você terá{' '}
                         {PREP_SECONDS} s para se posicionar.
+                        {hasRepSteps &&
+                            (autoAdvance
+                                ? ' Cada série por repetições tem um tempo estimado e o circuito segue sozinho; toque em Feito se terminar antes.'
+                                : ' Toque em Feito ao terminar cada série, ou ligue "Avançar sozinho".')}
                     </p>
                 ) : run.phase === 'done' ? (
                     <p className={styles.current}>
@@ -454,6 +498,9 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                     <div>
                         <p className={styles.current}>{step.name}</p>
                         <p className={styles.sub}>
+                            {step.estimated && step.target
+                                ? `${step.target} · `
+                                : ''}
                             Exercício {step.position + 1} de {step.roundSize} ·{' '}
                             {step.roundSize - step.position - 1 === 0
                                 ? 'último da rodada'
@@ -491,9 +538,11 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                                     )}
                                     <span>{s.name}</span>
                                     <span className={styles.queueValue}>
-                                        {s.seconds
-                                            ? formatCountdown(s.seconds)
-                                            : (s.target ?? '—')}
+                                        {s.estimated
+                                            ? `${s.target} · ~${formatCountdown(s.seconds ?? 0)}`
+                                            : s.seconds
+                                              ? formatCountdown(s.seconds)
+                                              : (s.target ?? '—')}
                                     </span>
                                 </li>
                             );
@@ -580,7 +629,23 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                                         <FiPause /> Pausar
                                     </button>
                                 )}
-                                {run.clock.status !== 'manual' && (
+                                {run.clock.status !== 'manual' &&
+                                run.phase === 'step' &&
+                                step?.kind === 'work' &&
+                                step.estimated ? (
+                                    // Tempo estimado: terminou antes, segue.
+                                    <button
+                                        type="button"
+                                        className={`${styles.btn} ${styles.btnPrimary}`}
+                                        onClick={() =>
+                                            act((t) =>
+                                                skipCircuit(run, steps, t),
+                                            )
+                                        }
+                                    >
+                                        <FiCheck /> Feito
+                                    </button>
+                                ) : run.clock.status !== 'manual' && (
                                     <button
                                         type="button"
                                         className={styles.btn}

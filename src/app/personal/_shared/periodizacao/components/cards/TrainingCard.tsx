@@ -33,6 +33,22 @@ import {
     type TrainingLabelPart,
 } from '@/libs/trainingLabel';
 import s from '../../builder.module.css';
+import { circuitPreview } from '../../lib/circuitSeriesCheck';
+
+/** Como o aluno vai ver o bloco no circuito, e o que ficaria de fora. */
+function CircuitPreviewLine({ group }: { group: LocalExercise[] }) {
+    const { text, warnings } = circuitPreview(group);
+    return (
+        <>
+            <p className={s.circuitPreview}>No circuito: {text}</p>
+            {warnings.map((w) => (
+                <p key={w} className={s.circuitWarning} role="note">
+                    ⚠ {w}
+                </p>
+            ))}
+        </>
+    );
+}
 
 /**
  * Card de UM treino: identidade e a lista de exercícios como linhas.
@@ -416,6 +432,7 @@ export default function TrainingCard({
                                                     Desagrupar
                                                 </button>
                                             </div>
+                                            <CircuitPreviewLine group={group} />
                                             {rows}
                                         </div>
                                     </div>

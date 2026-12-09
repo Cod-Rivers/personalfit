@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { blockRestLabel, buildCircuitPlan, circuitGuides } from './circuitPlan';
+import {
+    blockRestLabel,
+    buildCircuitPlan,
+    circuitGuides,
+    DEFAULT_SECONDS_PER_REP,
+    parseSeriesLabel,
+    recoveryBadgeLabel,
+    secondsPerRepFromText,
+} from './circuitPlan';
 
 const timed = (name: string, sets: number, secs: number, rest?: number) => ({
     name,
@@ -209,5 +217,81 @@ describe('blockRestLabel', () => {
                 0,
             ),
         ).toBe('sem pausa entre os exercícios');
+    });
+});
+
+describe('avanço automático (escolha da aluna)', () => {
+    const reps = [
+        { name: 'Ponte', series: [15, 15], secondsPerRep: 4 },
+        { name: 'Frog Pump', series: [20, 20], rest: 90 },
+        { name: 'Pirâmide', series: [3, 3], series_label: '12-10-8' },
+    ];
+
+    it('desligado: série por repetições espera o "Feito"', () => {
+        const work = buildCircuitPlan(reps).steps.filter((s) => s.kind === 'work');
+        expect(work.every((s) => s.kind === 'work' && s.seconds === null)).toBe(true);
+    });
+
+    it('ligado: reps × segundos por rep, com o alvo à vista; texto livre continua manual', () => {
+        const work = buildCircuitPlan(reps, { autoAdvance: true }).steps.filter(
+            (s) => s.kind === 'work' && s.round === 1,
+        );
+        expect(work[0]).toMatchObject({ name: 'Ponte', seconds: 60, target: '15 reps', estimated: true });
+        expect(work[1]).toMatchObject({ name: 'Frog Pump', seconds: 20 * DEFAULT_SECONDS_PER_REP, estimated: true });
+        expect(work[2]).toMatchObject({ name: 'Pirâmide', seconds: null, target: '12-10-8' });
+        expect(work[2]).not.toHaveProperty('estimated');
+    });
+
+    it('ligado não muda o tamanho do roteiro (trocar no meio não recomeça)', () => {
+        expect(buildCircuitPlan(reps, { autoAdvance: true }).steps.length).toBe(
+            buildCircuitPlan(reps).steps.length,
+        );
+    });
+
+    it('cadência escrita pelo personal vira segundos por rep', () => {
+        expect(secondsPerRepFromText('Por perna. Cadência 3-1-1 (desce 3 s)')).toBe(5);
+        expect(secondsPerRepFromText('cadência 2-0-2')).toBe(4);
+        expect(secondsPerRepFromText('tempo 4-0-1-1')).toBe(6);
+        expect(secondsPerRepFromText('sem cadência')).toBe(DEFAULT_SECONDS_PER_REP);
+        expect(secondsPerRepFromText(undefined)).toBe(DEFAULT_SECONDS_PER_REP);
+        expect(secondsPerRepFromText('9-9-9')).toBe(10);
+    });
+});
+
+describe('recoveryBadgeLabel', () => {
+    it('só 10 s é Tabata; o resto é recuperação', () => {
+        expect(recoveryBadgeLabel(10)).toBe('Tabata · 10 s');
+        expect(recoveryBadgeLabel(15)).toBe('Recuperação 15 s');
+    });
+});
+
+// Relato do personal (2026-12): circuito de 6 com 4 exercícios em texto
+// livre ("3 voltas de 1 minuto") e séries vazias; a janela mostrava só 2.
+describe('exercício do bloco só em texto livre', () => {
+    const block = [
+        { name: 'Agachamento com Salto', series: [], series_label: '3 voltas de 1 minuto', rest: 60 },
+        { name: 'Supino Reto', series: [], series_label: 'voltas de 1 minuto', rest: 60 },
+        { name: 'Prancha', series: [], series_label: 'até a falha', rest: 60 },
+        { name: 'Abdominal Remador', series: [10, 10, 10], rest: 60 },
+        { name: 'Russian Twist', series: [10, 10, 10], rest: 60 },
+    ];
+
+    it('entra em todas as rodadas; com duração no texto, vira série cronometrada', () => {
+        const plan = buildCircuitPlan(block);
+        expect(plan.rounds).toBe(3);
+        const round1 = plan.steps.filter((s) => s.kind === 'work' && s.round === 1);
+        expect(round1.map((s) => s.kind === 'work' && s.name)).toEqual(block.map((e) => e.name));
+        expect(round1[0]).toMatchObject({ seconds: 60 });
+        expect(round1[1]).toMatchObject({ seconds: 60 });
+        expect(round1[2]).toMatchObject({ seconds: null, target: 'até a falha' });
+        expect(plan.steps.filter((s) => s.kind === 'work' && s.round === 3)).toHaveLength(5);
+    });
+
+    it('lê voltas e duração do texto', () => {
+        expect(parseSeriesLabel('3 voltas de 1 minuto')).toEqual({ rounds: 3, seconds: 60 });
+        expect(parseSeriesLabel('voltas de 40 s')).toEqual({ rounds: null, seconds: 40 });
+        expect(parseSeriesLabel('4 rodadas')).toEqual({ rounds: 4, seconds: null });
+        expect(parseSeriesLabel('3 séries de 12')).toEqual({ rounds: 3, seconds: null });
+        expect(parseSeriesLabel('12-10-8')).toEqual({ rounds: null, seconds: null });
     });
 });

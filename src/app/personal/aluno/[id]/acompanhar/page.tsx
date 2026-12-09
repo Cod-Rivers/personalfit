@@ -151,6 +151,7 @@ import {
     blockRecoverySeconds,
     blockRestLabel,
     circuitGuides,
+    secondsPerRepFromText,
     type CircuitExercise,
 } from '@/libs/circuitPlan';
 import { GroupRecoverySelect } from '@/app/personal/_shared/periodizacao/components/GroupingControls';
@@ -2043,6 +2044,7 @@ function toCircuitExercise(ex: ExerciseResponse): CircuitExercise {
         timed: ex.timed,
         series_label: ex.series_label,
         rest: ex.rest_seconds,
+        secondsPerRep: secondsPerRepFromText(ex.comments),
     };
 }
 

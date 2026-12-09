@@ -30,6 +30,10 @@ import {
     type MesoPhaseFormData,
 } from '../lib/mesocycleTransforms';
 import {
+    circuitIssueMessage,
+    normalizeTrainingsCircuitSeries,
+} from '../lib/circuitSeriesCheck';
+import {
     CARD_OF_FIELD,
     rootCard,
     type EditorCard,
@@ -329,6 +333,11 @@ export default function MesocycleFormModal({
      * que nunca aparece. */
     const [blockedField, setBlockedField] = useState<string | null>(null);
 
+    /** Exercício de circuito sem séries que o texto não resolve (ver
+     * circuitSeriesCheck). O backend recusaria o save; aqui o personal vê
+     * qual exercício ajustar em vez de um erro genérico. */
+    const [circuitIssue, setCircuitIssue] = useState<string | null>(null);
+
     /**
      * Valida a identidade da fase e enfileira o save.
      *
@@ -356,6 +365,24 @@ export default function MesocycleFormModal({
                 return false;
             }
             setBlockedField(null);
+            // Circuito: o texto livre que dá para ler vira séries aqui mesmo,
+            // para o editor mostrar o que vai ser gravado (o backend aplica a
+            // mesma regra); o que não dá segura o save até o personal ajustar.
+            const circuit = normalizeTrainingsCircuitSeries(
+                stateRef.current.localTrainings,
+            );
+            if (circuit.changed) {
+                stateRef.current = {
+                    ...stateRef.current,
+                    localTrainings: circuit.trainings,
+                };
+                setLocalTrainings(circuit.trainings);
+            }
+            if (circuit.issues.length > 0) {
+                setCircuitIssue(circuitIssueMessage(circuit.issues[0]));
+                return false;
+            }
+            setCircuitIssue(null);
             queueRef.current.save(buildRequest(parsed.data));
             return true;
         },
@@ -406,6 +433,26 @@ export default function MesocycleFormModal({
             onClose();
             return;
         }
+        const circuit = normalizeTrainingsCircuitSeries(
+            stateRef.current.localTrainings,
+        );
+        if (circuit.issues.length > 0) {
+            const msg = circuitIssueMessage(circuit.issues[0]);
+            setCircuitIssue(msg);
+            if (
+                !confirm(
+                    `As últimas alterações desta fase não foram salvas. ${msg}.\n\nSair mesmo assim e perder essas alterações?`,
+                )
+            ) {
+                return;
+            }
+            onClose();
+            return;
+        }
+        stateRef.current = {
+            ...stateRef.current,
+            localTrainings: circuit.trainings,
+        };
         // Enfileira o estado final antes de desmontar: a requisição segue em
         // voo e o pai continua montado para receber a resposta.
         queueRef.current.save(buildRequest(parsed.data));
@@ -1313,6 +1360,12 @@ export default function MesocycleFormModal({
                     para salvar
                 </span>
             );
+        if (circuitIssue)
+            return (
+                <span className={s.saveStatusError} role="status">
+                    <FiAlertCircle /> {circuitIssue}
+                </span>
+            );
         if (queue.status === 'saving')
             return (
                 <span className={s.saveStatus}>
@@ -1349,7 +1402,9 @@ export default function MesocycleFormModal({
                 footer={
                     <>
                         {saveIndicator()}
-                        {(queue.status === 'error' || blockedField) && (
+                        {(queue.status === 'error' ||
+                            blockedField ||
+                            circuitIssue) && (
                             <button
                                 type="button"
                                 className={s.btnSmall}

@@ -358,3 +358,29 @@
     color: var(--coral);
     font-weight: 600;
 }
+
+/* "Avançar sozinho": mesma altura e cara do Voz × Bipe ao lado, preenchido
+   quando ligado. */
+.autoToggle {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--font-xs);
+    height: 26px;
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.autoToggle[aria-pressed='true'] {
+    background: var(--mint-glow);
+    border-color: var(--mint);
+    color: var(--mint-text);
+    font-weight: 600;
+}
+
+.autoToggle:focus-visible {
+    outline: 2px solid var(--mint);
+    outline-offset: 2px;
+}
