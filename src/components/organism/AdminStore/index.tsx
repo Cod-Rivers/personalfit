@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { FiPlus, FiShoppingBag } from 'react-icons/fi';
+import { FiGift, FiPlus, FiShoppingBag } from 'react-icons/fi';
 import Modal from '@/components/system/Modal';
 import StoreListingFields from '@/components/organism/StoreListingFields';
 import {
@@ -10,6 +10,7 @@ import {
     type ReferralPartner,
 } from '@/libs/referralPartnerService';
 import AuthorApplications from './AuthorApplications';
+import GrantProgramModal from './GrantProgramModal';
 import StoreCuration from './StoreCuration';
 import {
     approveStoreRevision,
@@ -901,7 +902,7 @@ function ReviewModal({
  * Página "Loja" do admin (Todo/PLANO_LOJA_DE_TREINOS.md §5.8): as fichas dos
  * programas, a criação a partir de um modelo (do autor ou da equipe), a
  * revisão com o plano inteiro e os vídeos próprios, publicar, pausar,
- * encerrar, destacar, preço e capa.
+ * encerrar, destacar, preço, capa e cortesia a alunos.
  */
 export default function AdminStore() {
     const [programs, setPrograms] = useState<AdminStoreProgram[] | null>(null);
@@ -909,6 +910,7 @@ export default function AdminStore() {
     const [authors, setAuthors] = useState<ReferralPartner[]>([]);
     const [creating, setCreating] = useState(false);
     const [openId, setOpenId] = useState<string | null>(null);
+    const [granting, setGranting] = useState<AdminStoreProgram | null>(null);
     const [error, setError] = useState('');
     const [onlyReview, setOnlyReview] = useState(false);
 
@@ -1018,6 +1020,16 @@ export default function AdminStore() {
                                 </p>
                             </div>
                             <div className={s.actions}>
+                                {p.status === 'published' && (
+                                    <button
+                                        type="button"
+                                        className={s.btnGhost}
+                                        onClick={() => setGranting(p)}
+                                    >
+                                        <FiGift aria-hidden="true" /> Dar
+                                        cortesia
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     className={s.btnGhost}
@@ -1048,6 +1060,13 @@ export default function AdminStore() {
                 onClose={() => setOpenId(null)}
                 onChanged={() => void load()}
             />
+            {granting && (
+                <GrantProgramModal
+                    key={granting.id}
+                    program={granting}
+                    onClose={() => setGranting(null)}
+                />
+            )}
         </div>
     );
 }

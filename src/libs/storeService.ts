@@ -465,6 +465,24 @@ export async function rejectStoreProgram(
     return data;
 }
 
+export interface StoreGrantResult {
+    student_id: string;
+    macrocycle_id: string;
+    name: string;
+}
+
+/** Cortesia: entrega um programa publicado ao aluno, sem cobrar nem contar venda. */
+export async function grantStoreProgram(
+    id: string,
+    email: string,
+): Promise<StoreGrantResult> {
+    const { data } = await Api.post<StoreGrantResult>(
+        `${ADMIN}/programs/${id}/grant`,
+        { email },
+    );
+    return data;
+}
+
 /** Aprova a alteração enviada pelo autor de um programa já aprovado. */
 export async function approveStoreRevision(
     id: string,
