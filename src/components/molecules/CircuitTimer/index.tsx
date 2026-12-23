@@ -512,6 +512,7 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                             {step.estimated && step.target
                                 ? `${step.target} · `
                                 : ''}
+                            {step.side && <strong>{step.side} · </strong>}
                             Exercício {step.position + 1} de {step.roundSize} ·{' '}
                             {step.roundSize - step.position - 1 === 0
                                 ? 'último da rodada'
@@ -547,7 +548,10 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                                     {status === 'done' && (
                                         <FiCheck aria-hidden />
                                     )}
-                                    <span>{s.name}</span>
+                                    <span>
+                                        {s.name}
+                                        {s.side && ` · ${s.side}`}
+                                    </span>
                                     <span className={styles.queueValue}>
                                         {s.estimated
                                             ? `${s.target} · ~${formatCountdown(s.seconds ?? 0)}`

@@ -182,7 +182,10 @@ export default function StudentExerciseRow({
                 <dl className={s.prescription}>
                     <div className={s.prescriptionItem}>
                         <dt>{series.label}</dt>
-                        <dd>{series.value}</dd>
+                        <dd>
+                            {series.value}
+                            {series.side && ` ${series.side}`}
+                        </dd>
                     </div>
                     {ex.load_kg ? (
                         <div className={s.prescriptionItem}>

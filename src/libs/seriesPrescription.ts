@@ -44,6 +44,8 @@ interface SeriesSource {
     series?: number[];
     series_label?: string;
     timed?: boolean;
+    /** Observação do personal: é nela que ele escreve "por perna". */
+    comments?: string;
 }
 
 /** Teto de séries por exercício. Não existe no editor, mas aqui a edição é de
@@ -194,26 +196,88 @@ export function formatSeriesCompact(ex: SeriesSource): string {
     return `${series.length} × ${series[0]}${ex.timed ? 's' : ''}`;
 }
 
+/** Se os números valem por perna/lado, lido da observação do personal (não há
+ * campo próprio): sem isso, "3 × 12" por perna parecia 12 no total. Na dúvida
+ * não diz nada, porque errar aqui dobra ou corta o treino pela metade. */
+export function sideNote(ex: SeriesSource): string | undefined {
+    const text = (ex.comments ?? '').toLowerCase();
+    const series = ex.series ?? [];
+    const alternating = (part: string) =>
+        part === 'perna'
+            ? 'alternando as pernas'
+            : part === 'braço'
+              ? 'alternando os braços'
+              : 'alternando os lados';
+
+    const total = text.match(
+        /no total \((\d+(?:-\d+)?)\s*(?:por |\/)(perna|lado|braço)/,
+    );
+    if (total) return `no total (${total[1]} por ${total[2]})`;
+
+    // Cada série é de um lado: 4 × 30s são duas de cada.
+    const alt =
+        text.match(/séries alternam (?:os |as )?(perna|lado|braço)/) ??
+        text.match(/alternando (?:os |as )?(perna|lado|braço)s?\b/) ??
+        text.match(/(?:por |\/)(perna|lado|braço) \(alternando\)/);
+    if (alt) return alternating(alt[1]);
+    const perSideSets = text.match(
+        /(\d+) x \d+ s(?: por |\/)(perna|lado|braço)/,
+    );
+    if (perSideSets && Number(perSideSets[1]) * 2 === series.length) {
+        return alternating(perSideSets[2]);
+    }
+
+    const same = text.match(/^na mesma (perna)/);
+    if (same) return `na mesma ${same[1]}`;
+    const oneAtATime = text.match(/um[a]? (perna|lado|braço) de cada vez/);
+    if (oneAtATime) return `por ${oneAtATime[1]}`;
+
+    for (const m of text.matchAll(
+        /(\S*)\s*(?:\bpor|\b(?:em |de |com |para )?cada) (perna|lado|braço)(?![a-zà-ú])/g,
+    )) {
+        const [phrase, before, part] = m;
+        // "10 kg por lado" é a carga da barra, não a contagem.
+        if (/(kg|quilos?|anilhas?)$/.test(before)) continue;
+        // "para cada lado" solto descreve o movimento; só conta com número.
+        if (phrase.includes('cada') && !/\d$|^rep/.test(before)) continue;
+        // "30 s por lado" em séries por tempo: não dá para saber se cada
+        // série é de um lado ou dos dois.
+        if (ex.timed && /^(s|seg|segundos)$/.test(before)) continue;
+        const n = Number(before.match(/(\d+)$/)?.[1]);
+        if (n && !ex.timed && !ex.series_label && series[0] === n * 2) {
+            return `no total (${n} por ${part})`;
+        }
+        if (n && series.length === n * 2 && series[0] !== n) {
+            return alternating(part);
+        }
+        return `por ${part}`;
+    }
+    return undefined;
+}
+
 /** Prescrição com o rótulo que diz o que os números são. "Séries: 1 - 2 - 3"
  * era lido como quantidade de séries, quando são as repetições de cada uma.
  * No circuito cada série é uma rodada. */
 export function describeSeries(
     ex: SeriesSource,
     inCircuit = false,
-): { label: string; value: string } {
+): { label: string; value: string; side?: string } {
     const series = ex.series ?? [];
+    const side = sideNote(ex);
     const plural = inCircuit ? 'Rodadas' : 'Séries';
     if (ex.series_label || series.length === 0) {
-        return { label: plural, value: formatSeries(ex) };
+        return { label: plural, value: formatSeries(ex), side };
     }
     const unit = ex.timed ? 'Tempo' : 'Reps';
     if (series.some((n) => n !== series[0])) {
         return {
             label: `${unit} em cada ${inCircuit ? 'rodada' : 'série'}`,
             value: formatSeries(ex),
+            side,
         };
     }
     return {
+        side,
         label: `${plural} × ${unit.toLowerCase()}`,
         value: `${series.length} × ${series[0]}${ex.timed ? 's' : ''}`,
     };

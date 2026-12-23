@@ -295,3 +295,21 @@ describe('exercício do bloco só em texto livre', () => {
         expect(parseSeriesLabel('12-10-8')).toEqual({ rounds: null, seconds: null });
     });
 });
+
+describe('avanço automático com repetições por lado', () => {
+    const seconds = (side?: string) => {
+        const { steps } = buildCircuitPlan(
+            [{ name: 'Afundo', series: [12], secondsPerRep: 3, side }],
+            { autoAdvance: true },
+        );
+        return steps[0].seconds;
+    };
+    it('por perna reserva tempo para os dois lados', () => {
+        expect(seconds('por perna')).toBe(72);
+        expect(seconds('na mesma perna')).toBe(72);
+    });
+    it('sem lado, ou com o total já somado, não dobra', () => {
+        expect(seconds()).toBe(36);
+        expect(seconds('no total (6 por perna)')).toBe(36);
+    });
+});

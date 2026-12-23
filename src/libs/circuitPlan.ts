@@ -36,6 +36,8 @@ export interface CircuitExercise {
     methodMinutes?: number;
     /** EMOM: o que fazer dentro do minuto. A série guarda só os 60 s. */
     note?: string;
+    /** "por perna", "no total (6 por lado)"… (ver sideNote). */
+    side?: string;
 }
 
 /** EMOM e AMRAP não têm campo próprio: o personal os escreve na observação do
@@ -100,6 +102,7 @@ export type CircuitStep =
           /** Série por repetições com tempo ESTIMADO (avanço automático):
            * `seconds` é reps × segundos por rep, e `target` continua. */
           estimated?: boolean;
+          side?: string;
       }
     | { kind: 'rest'; round: number; seconds: number }
     /** Recuperação curta ENTRE exercícios da mesma rodada (modo tabata). */
@@ -207,7 +210,10 @@ export function buildCircuitPlan(
                     : isEstimated
                       ? Math.round(
                             value *
-                                (e.secondsPerRep ?? DEFAULT_SECONDS_PER_REP),
+                                (e.secondsPerRep ?? DEFAULT_SECONDS_PER_REP) *
+                                // "12 por perna" são 24 repetições no relógio;
+                                // "no total (6 por perna)" já é a soma.
+                                (/^(por|na mesma) /.test(e.side ?? '') ? 2 : 1),
                         )
                       : null,
                 target: isTimed
@@ -218,6 +224,7 @@ export function buildCircuitPlan(
                         ? `${value} ${value === 1 ? 'rep' : 'reps'}`
                         : undefined,
                 ...(isEstimated ? { estimated: true } : {}),
+                ...(e.side ? { side: e.side } : {}),
             });
             const following = inRound[position + 1];
             if (following && recovery > 0) {
@@ -244,6 +251,7 @@ export interface CircuitTableRow {
     cells: (string | null)[];
     text?: string;
     note?: string;
+    side?: string;
 }
 
 export interface CircuitTable {
@@ -270,6 +278,7 @@ export function circuitTable(input: CircuitExercise[]): CircuitTable {
         name: e.name,
         text: e.series_label || undefined,
         note: e.note,
+        side: e.side,
         cells: Array.from({ length: rounds }, (_, r) => {
             const value = e.series?.[r];
             if (value === undefined) return null;

@@ -45,7 +45,7 @@ import {
 import WeekCompletionSummary from '@/components/features/WeekCompletionSummary';
 import { ExerciseLog } from '../../../../components/features/types';
 import Button from '@/components/atoms/Button';
-import { describeSeries } from '@/libs/seriesPrescription';
+import { describeSeries, sideNote } from '@/libs/seriesPrescription';
 import CircuitTimer, {
     type CircuitTimerHandle,
 } from '@/components/molecules/CircuitTimer';
@@ -143,6 +143,7 @@ function toCircuit(group: ExerciseLog[]): CircuitExercise[] {
         rest: e.restTime,
         secondsPerRep: secondsPerRepFromText(e.comments),
         ...circuitMethodFromText(e.comments, e.timed),
+        side: sideNote(e),
     }));
 }
 
@@ -1407,6 +1408,8 @@ export default function MeusTreinosExercisesPage({
                                                             <strong>
                                                                 {series.value}
                                                             </strong>
+                                                            {series.side &&
+                                                                ` ${series.side}`}
                                                         </span>
                                                     )}
                                                     {suggestion?.suggestedKg !=

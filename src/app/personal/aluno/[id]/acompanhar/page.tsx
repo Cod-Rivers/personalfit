@@ -148,6 +148,7 @@ import Button from '@/components/atoms/Button';
 import CircuitTimer, {
     type CircuitTimerHandle,
 } from '@/components/molecules/CircuitTimer';
+import { sideNote } from '@/libs/seriesPrescription';
 import {
     blockRecoverySeconds,
     blockRestLabel,
@@ -2091,6 +2092,7 @@ function toCircuitExercise(ex: ExerciseResponse): CircuitExercise {
         rest: ex.rest_seconds,
         secondsPerRep: secondsPerRepFromText(ex.comments),
         ...circuitMethodFromText(ex.comments, ex.timed),
+        side: sideNote(ex),
     };
 }
 

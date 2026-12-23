@@ -171,7 +171,10 @@ export default function CircuitGuide({
                         <tbody role="rowgroup">
                             {rows.map((row, i) => (
                                 <tr key={i} role="row">
-                                    <th role="rowheader" scope="row">{row.name}</th>
+                                    <th role="rowheader" scope="row">
+                                        {row.name}
+                                        {row.side && ` · ${row.side}`}
+                                    </th>
                                     {row.text ? (
                                         <td
                                             role="cell"
