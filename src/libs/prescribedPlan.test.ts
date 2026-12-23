@@ -30,6 +30,19 @@ describe('pickPrescribedPlanning', () => {
         expect(pickPrescribedPlanning(plans)?.id).toBe('novo');
     });
 
+    it('prefere o rascunho antigo do personal ao plano da loja', () => {
+        const plans: P[] = [
+            {
+                id: 'cortesia',
+                status: 'active',
+                category: 'celebrity',
+                start_date: '2026-12-22',
+            },
+            { id: 'antigo', status: 'draft' },
+        ];
+        expect(pickPrescribedPlanning(plans)?.id).toBe('antigo');
+    });
+
     it('sem plano do personal ativo, qualquer ativo', () => {
         const plans: P[] = [
             { id: 'concluido', status: 'completed' },

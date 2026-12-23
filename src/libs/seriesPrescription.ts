@@ -194,6 +194,31 @@ export function formatSeriesCompact(ex: SeriesSource): string {
     return `${series.length} × ${series[0]}${ex.timed ? 's' : ''}`;
 }
 
+/** Prescrição com o rótulo que diz o que os números são. "Séries: 1 - 2 - 3"
+ * era lido como quantidade de séries, quando são as repetições de cada uma.
+ * No circuito cada série é uma rodada. */
+export function describeSeries(
+    ex: SeriesSource,
+    inCircuit = false,
+): { label: string; value: string } {
+    const series = ex.series ?? [];
+    const plural = inCircuit ? 'Rodadas' : 'Séries';
+    if (ex.series_label || series.length === 0) {
+        return { label: plural, value: formatSeries(ex) };
+    }
+    const unit = ex.timed ? 'Tempo' : 'Reps';
+    if (series.some((n) => n !== series[0])) {
+        return {
+            label: `${unit} em cada ${inCircuit ? 'rodada' : 'série'}`,
+            value: formatSeries(ex),
+        };
+    }
+    return {
+        label: `${plural} × ${unit.toLowerCase()}`,
+        value: `${series.length} × ${series[0]}${ex.timed ? 's' : ''}`,
+    };
+}
+
 /** Assinatura estável do que uma edição de séries altera. Serve para saber se
  * o valor de fato mudou sem depender da identidade dos objetos/arrays, que os
  * chamadores recriam a cada render. */

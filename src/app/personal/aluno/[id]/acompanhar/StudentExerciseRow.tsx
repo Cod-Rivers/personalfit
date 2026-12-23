@@ -5,7 +5,7 @@ import { FiRepeat, FiTrendingUp, FiX } from 'react-icons/fi';
 import DoneToggle from '@/components/atoms/DoneToggle';
 import ExerciseThumbnail from '@/components/features/ExerciseThumbnail';
 import RestTimer from '@/components/molecules/RestTimer';
-import { formatSeriesCompact } from '@/libs/seriesPrescription';
+import { describeSeries } from '@/libs/seriesPrescription';
 import type { ExerciseResponse } from '@/libs/planningService';
 import s from './acompanhar.module.css';
 
@@ -65,6 +65,7 @@ export default function StudentExerciseRow({
     record,
     lastEver,
     showRestTimer,
+    inCircuit = false,
     showActions,
     busy,
     done,
@@ -84,6 +85,9 @@ export default function StudentExerciseRow({
     /** Falso nos exercícios que não fecham um bi-set/tri-set: entre eles
      * não há descanso, então não há o que cronometrar. */
     showRestTimer: boolean;
+    /** Exercício de um bloco feito em rodadas: os números são por rodada, e o
+     * descanso é do fim dela (está no guia do circuito), não deste exercício. */
+    inCircuit?: boolean;
     showActions: boolean;
     busy: boolean;
     /** Exercício marcado como feito nesta sessão presencial (ver doc do
@@ -96,6 +100,7 @@ export default function StudentExerciseRow({
 }) {
     const rest = ex.rest_seconds ?? 0;
     const hasTimer = showRestTimer && rest > 0;
+    const series = describeSeries(ex, inCircuit);
 
     // Impede que o clique nos botões borbulhe para o onOpen da div (ver nota
     // acima: não dá para aninhar <button> dentro de <button>, então o clique
@@ -176,8 +181,8 @@ export default function StudentExerciseRow({
 
                 <dl className={s.prescription}>
                     <div className={s.prescriptionItem}>
-                        <dt>Séries</dt>
-                        <dd>{formatSeriesCompact(ex)}</dd>
+                        <dt>{series.label}</dt>
+                        <dd>{series.value}</dd>
                     </div>
                     {ex.load_kg ? (
                         <div className={s.prescriptionItem}>
@@ -185,7 +190,7 @@ export default function StudentExerciseRow({
                             <dd>{ex.load_kg} kg</dd>
                         </div>
                     ) : null}
-                    {rest > 0 && !hasTimer ? (
+                    {rest > 0 && !hasTimer && !inCircuit ? (
                         <div className={s.prescriptionItem}>
                             <dt>Descanso</dt>
                             <dd>{rest}s</dd>

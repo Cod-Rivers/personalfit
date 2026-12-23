@@ -184,11 +184,11 @@ describe('circuitGuides', () => {
         expect(plan.steps.filter((st) => st.kind === 'rest')).toHaveLength(2);
         const work = plan.steps.filter((st) => st.kind === 'work');
         expect(work.map((w) => (w.kind === 'work' ? w.target : ''))).toEqual([
-            '1 reps',
+            '1 rep',
             '5 reps',
             '2 reps',
             '10 reps',
-            '1 reps',
+            '1 rep',
             '5 reps',
         ]);
     });

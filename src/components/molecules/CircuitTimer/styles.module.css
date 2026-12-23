@@ -213,6 +213,8 @@
 
 .headRight {
     display: inline-flex;
+    /* Em 360px o botão de som saía do cartão. */
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
 }
@@ -383,4 +385,144 @@
 .autoToggle:focus-visible {
     outline: 2px solid var(--mint);
     outline-offset: 2px;
+}
+
+/* ── Guia "Como fazer" e tabela por rodada (CircuitGuide) ── */
+.guide {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.guideTitle {
+    margin: 0;
+    font-size: var(--font-sm);
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.guideSteps {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: var(--font-sm);
+    line-height: 1.45;
+    color: var(--text-secondary);
+}
+
+/* A tela do aluno zera o marcador de todo li da lista de exercícios. Duas
+   classes: com uma só, empatava com a regra dela. */
+.guide .guideSteps li {
+    list-style: decimal;
+}
+
+.guideSteps strong {
+    color: var(--text-primary);
+}
+
+/* Muitas rodadas rolam dentro da tabela; o nome do exercício fica parado. */
+.tableWrap {
+    container-type: inline-size;
+    overflow-x: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+}
+
+.roundTable {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--font-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.roundTable caption {
+    caption-side: top;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-xs);
+    color: var(--text-muted);
+}
+
+.roundTable th,
+.roundTable td {
+    min-width: 32px;
+    padding: 6px 4px;
+    text-align: center;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.roundTable th:first-child {
+    position: sticky;
+    left: 0;
+    min-width: 112px;
+    max-width: 160px;
+    padding-left: var(--space-3);
+    text-align: left;
+    font-weight: 600;
+    background: var(--surface-2);
+}
+
+.roundTable thead th {
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.roundTable [data-current] {
+    background: var(--mint-glow);
+    color: var(--mint-text);
+    font-weight: 700;
+}
+
+.roundTable .roundText {
+    text-align: left;
+}
+
+/* Celular: o nome vai para a linha de cima e as rodadas usam a largura toda.
+   Com ele ao lado, só 3 das 9 rodadas de uma escada cabiam na tela. */
+@container (max-width: 480px) {
+    .roundTable,
+    .roundTable caption,
+    .roundTable thead,
+    .roundTable tbody {
+        display: block;
+    }
+
+    .roundTable tr {
+        display: grid;
+        grid-template-columns: repeat(var(--rounds), minmax(24px, 1fr));
+        border-top: 1px solid var(--border-subtle);
+    }
+
+    .roundTable th,
+    .roundTable td {
+        min-width: 0;
+        padding: 4px 0;
+        border-top: none;
+    }
+
+    .roundTable th:first-child {
+        grid-column: 1 / -1;
+        position: static;
+        max-width: none;
+        padding: 6px var(--space-3) 0;
+    }
+
+    .roundTable .roundText {
+        grid-column: 1 / -1;
+        padding: 4px var(--space-3) 6px;
+    }
+}
+
+.guideToggle > summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    text-decoration: underline;
+    cursor: pointer;
 }

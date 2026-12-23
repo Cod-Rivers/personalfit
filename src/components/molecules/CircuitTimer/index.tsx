@@ -21,7 +21,9 @@ import {
 import { formatCountdown } from '@/hooks/useRestCountdown';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import {
+    blockRoundRestSeconds,
     buildCircuitPlan,
+    circuitTable,
     recoveryBadgeLabel,
     type CircuitExercise,
     type CircuitStep,
@@ -56,6 +58,7 @@ import {
     preloadTimerSounds,
     type TimerSoundEvent,
 } from '@/libs/timerSounds';
+import CircuitGuide from './CircuitGuide';
 import TimerSoundToggle from '@/components/molecules/TimerSoundToggle';
 import styles from './styles.module.css';
 
@@ -158,6 +161,10 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                     autoAdvance,
                 }),
             [signature, recoverySeconds, autoAdvance],
+        );
+        const table = useMemo(
+            () => circuitTable(JSON.parse(signature) as CircuitExercise[]),
+            [signature],
         );
         const hasRepSteps = plan.steps.some(
             (s) =>
@@ -383,6 +390,22 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
         const canRedo =
             run.phase === 'prep' || (run.phase === 'step' && !!step?.seconds);
 
+        const guide = (
+            <CircuitGuide
+                table={table}
+                recoverySeconds={recoverySeconds}
+                restSeconds={blockRoundRestSeconds(exercises)}
+                currentRound={inProgress ? queueRound : undefined}
+                advance={
+                    !hasRepSteps ? 'clock' : autoAdvance ? 'estimated' : 'tap'
+                }
+            />
+        );
+        // Parado, a tabela já mostra todas as rodadas: a lista só da rodada 1
+        // fazia parecer que as repetições eram sempre aquelas.
+        const showQueue =
+            run.phase !== 'done' && !(run.phase === 'idle' && table.varies);
+
         const restartConfirm = confirmingRestart && (
             <div className={styles.confirm} role="alertdialog" aria-live="polite">
                 <p className={styles.confirmText}>
@@ -456,19 +479,7 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                 )}
 
                 {run.phase === 'idle' ? (
-                    <p className={styles.hint}>
-                        {rounds} {rounds === 1 ? 'rodada' : 'rodadas'} de{' '}
-                        {queue.length} exercícios em sequência
-                        {recoverySeconds > 0
-                            ? `, com ${recoverySeconds} s de recuperação entre eles`
-                            : ', sem descanso entre eles'}
-                        . O descanso vem no fim de cada rodada. Você terá{' '}
-                        {PREP_SECONDS} s para se posicionar.
-                        {hasRepSteps &&
-                            (autoAdvance
-                                ? ' Cada série por repetições tem um tempo estimado e o circuito segue sozinho; toque em Feito se terminar antes.'
-                                : ' Toque em Feito ao terminar cada série, ou ligue "Avançar sozinho".')}
-                    </p>
+                    guide
                 ) : run.phase === 'done' ? (
                     <p className={styles.current}>
                         <FiCheck /> Circuito concluído!
@@ -511,7 +522,7 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                     </div>
                 ) : null}
 
-                {run.phase !== 'done' && (
+                {showQueue && (
                     <ol
                         className={styles.queue}
                         aria-label="Exercícios da rodada"
@@ -548,6 +559,13 @@ const CircuitTimer = forwardRef<CircuitTimerHandle, CircuitTimerProps>(
                             );
                         })}
                     </ol>
+                )}
+
+                {inProgress && (
+                    <details className={styles.guideToggle}>
+                        <summary>Como fazer e o que muda em cada rodada</summary>
+                        {guide}
+                    </details>
                 )}
 
                 {run.phase === 'idle' && (

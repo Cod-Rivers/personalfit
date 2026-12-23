@@ -29,6 +29,44 @@ export interface CircuitExercise {
     /** Segundos por repetição para o avanço automático (ver
      * secondsPerRepFromText). Sem ele, DEFAULT_SECONDS_PER_REP. */
     secondsPerRep?: number;
+    /** Formato em que o relógio manda, e não a contagem de rodadas (ver
+     * circuitMethodFromText). */
+    method?: 'emom' | 'amrap';
+    /** Duração do AMRAP em minutos, quando o texto diz. */
+    methodMinutes?: number;
+    /** EMOM: o que fazer dentro do minuto. A série guarda só os 60 s. */
+    note?: string;
+}
+
+/** EMOM e AMRAP não têm campo próprio: o personal os escreve na observação do
+ * exercício. Sem ler isso, o guia mandava "sem descansar" num EMOM e
+ * "5 rodadas no total" num AMRAP. "Última série AMRAP" é outra coisa (máximo
+ * de repetições), então só vale com a duração ou abrindo o texto. */
+export function circuitMethodFromText(
+    text?: string,
+    timed?: boolean,
+): Pick<CircuitExercise, 'method' | 'methodMinutes' | 'note'> {
+    const t = (text ?? '').trim();
+    if (timed && /\bEMOM\b/i.test(t)) return { method: 'emom', note: t };
+    const minutes = t.match(/\bAMRAP\s*(?:de\s*)?(\d{1,2})\s*min/i);
+    if (minutes) return { method: 'amrap', methodMinutes: Number(minutes[1]) };
+    return /^AMRAP\b/i.test(t) ? { method: 'amrap' } : {};
+}
+
+/** Formato do bloco: EMOM só se todos os exercícios forem; no AMRAP basta um
+ * dizer, porque ele descreve o circuito inteiro. */
+export function blockMethod(
+    exercises: CircuitExercise[],
+): { kind: 'emom' | 'amrap'; minutes?: number } | null {
+    if (exercises.length && exercises.every((e) => e.method === 'emom')) {
+        return { kind: 'emom' };
+    }
+    const amrap = exercises.filter((e) => e.method === 'amrap');
+    if (amrap.length === 0) return null;
+    return {
+        kind: 'amrap',
+        minutes: amrap.find((e) => e.methodMinutes)?.methodMinutes,
+    };
 }
 
 /** Ritmo padrão de uma repetição quando a prescrição não diz a cadência. */
@@ -177,7 +215,7 @@ export function buildCircuitPlan(
                     : e.series_label
                       ? e.series_label
                       : value > 0
-                        ? `${value} reps`
+                        ? `${value} ${value === 1 ? 'rep' : 'reps'}`
                         : undefined,
                 ...(isEstimated ? { estimated: true } : {}),
             });
@@ -196,6 +234,59 @@ export function buildCircuitPlan(
         }
     }
     return { rounds, steps };
+}
+
+/** Uma linha da tabela "o que fazer em cada rodada". `cells` tem uma posição
+ * por rodada (null = o exercício não entra nela); `text` é a prescrição em
+ * texto livre, igual em todas. */
+export interface CircuitTableRow {
+    name: string;
+    cells: (string | null)[];
+    text?: string;
+    note?: string;
+}
+
+export interface CircuitTable {
+    rounds: number;
+    rows: CircuitTableRow[];
+    /** Alguma rodada é diferente das outras (escada, pirâmide, exercício com
+     * menos séries): só ver a rodada 1 enganaria. */
+    varies: boolean;
+    /** As repetições (ou o tempo) mudam de uma rodada para outra. Falso com
+     * `varies` = só há exercício que sai antes das últimas rodadas. */
+    valuesVary: boolean;
+    method: ReturnType<typeof blockMethod>;
+    /** Há série por tempo: as células dela levam "s". */
+    hasTimed: boolean;
+}
+
+export function circuitTable(input: CircuitExercise[]): CircuitTable {
+    const exercises = normalizeCircuitExercises(input);
+    const rounds = exercises.reduce(
+        (max, e) => Math.max(max, e.series?.length ?? 0),
+        0,
+    );
+    const rows = exercises.map((e): CircuitTableRow => ({
+        name: e.name,
+        text: e.series_label || undefined,
+        note: e.note,
+        cells: Array.from({ length: rounds }, (_, r) => {
+            const value = e.series?.[r];
+            if (value === undefined) return null;
+            if (e.series_label) return e.series_label;
+            return value > 0 ? `${value}${e.timed ? 's' : ''}` : '—';
+        }),
+    }));
+    return {
+        rounds,
+        rows,
+        varies: rows.some((row) => row.cells.some((c) => c !== row.cells[0])),
+        valuesVary: rows.some((row) =>
+            row.cells.some((c) => c !== null && c !== row.cells[0]),
+        ),
+        method: blockMethod(exercises),
+        hasTimed: exercises.some((e) => !!e.timed && !e.series_label),
+    };
 }
 
 /** O guia de rodadas aparece num bloco de 2+ exercícios quando há algo para
@@ -266,6 +357,9 @@ export function blockRestLabel(
     recoverySeconds: number,
 ): string {
     const exercises = normalizeCircuitExercises(input);
+    if (blockMethod(exercises)?.kind === 'emom') {
+        return 'EMOM: descanse o que sobrar de cada minuto';
+    }
     const between =
         recoverySeconds > 0
             ? `${recoverySeconds} s de recuperação entre os exercícios`

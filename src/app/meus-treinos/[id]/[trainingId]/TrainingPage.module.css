@@ -146,6 +146,10 @@
         font-size: 1.0625rem;
         line-height: 1.35;
     }
+    /* Os números da escada numa linha só deles, sem quebrar no rótulo. */
+    .exerciseItemContainer .exerciseSeries strong {
+        display: block;
+    }
 }
 
 /* Resumo da semana e mensagens de depois de finalizar: no fluxo da página,
@@ -259,6 +263,19 @@
     padding-left: 0.75rem;
     margin-bottom: 0.5rem;
     background: rgba(61, 255, 208, 0.04);
+}
+
+/* Prescrição na lista: sem ela o aluno só via séries e repetições abrindo
+   exercício por exercício. */
+.exerciseSeries {
+    display: block;
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.exerciseSeries strong {
+    color: var(--text-primary);
 }
 
 .exerciseGroupBadge {

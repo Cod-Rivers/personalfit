@@ -23,10 +23,15 @@ import AcompanharTreinoPage from './page';
 const nav = vi.hoisted(() => ({
     studentId: 'aluno-1',
     searchParams: new URLSearchParams(),
+    replace: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
     useParams: () => ({ id: nav.studentId }),
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+    useRouter: () => ({
+        push: vi.fn(),
+        replace: nav.replace,
+        back: vi.fn(),
+    }),
     useSearchParams: () => nav.searchParams,
 }));
 
@@ -344,5 +349,71 @@ describe('/personal/aluno/[id]/acompanhar sem rede', () => {
         render(<AcompanharTreinoPage />);
 
         expect(await screen.findByText(NEVER_OPENED)).toBeInTheDocument();
+    });
+});
+
+describe('/personal/aluno/[id]/acompanhar com mais de um plano', () => {
+    const store = (): MacrocycleResponse => {
+        const p = plan();
+        p.id = 'plan-loja';
+        p.name = 'Escada 9 Meses';
+        p.category = 'celebrity';
+        p.mesocycles[0].trainings = [
+            {
+                id: 'tr-loja',
+                reference: 'A',
+                exercises: [exercise('ex-loja', 'Puxada')],
+            },
+        ];
+        return p;
+    };
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        onLine = true;
+        cache.readable = true;
+        nav.studentId = 'aluno-dois-planos';
+        nav.searchParams = new URLSearchParams();
+        serverAnswers();
+        vi.mocked(getStudentPlannings).mockResolvedValue([store(), plan()]);
+        vi.mocked(getMacrocycle).mockImplementation(async (_s, id) =>
+            id === 'plan-loja' ? store() : plan(),
+        );
+    });
+    afterEach(() => {
+        nav.searchParams = new URLSearchParams();
+    });
+
+    it('abre no do personal e passa para o da loja pelo seletor', async () => {
+        const view = render(<AcompanharTreinoPage />);
+        await screen.findByRole('button', { name: 'Supino reto' });
+        const select = screen.getByLabelText('Treino em exibição');
+        expect(select).toHaveValue('plan-1');
+
+        fireEvent.change(select, { target: { value: 'plan-loja' } });
+        const url = '/personal/aluno/aluno-dois-planos/acompanhar?planningId=plan-loja';
+        expect(nav.replace).toHaveBeenCalledWith(url);
+
+        nav.searchParams = new URLSearchParams('planningId=plan-loja');
+        view.rerender(<AcompanharTreinoPage />);
+        await screen.findByRole('button', { name: 'Puxada' });
+        expect(
+            screen.queryByRole('button', { name: 'Supino reto' }),
+        ).not.toBeInTheDocument();
+        expect(await screen.findByLabelText('Treino em exibição')).toHaveValue(
+            'plan-loja',
+        );
+    });
+
+    it('com um plano só, não mostra o seletor', async () => {
+        vi.mocked(getStudentPlannings).mockResolvedValue([
+            plan(),
+            { ...store(), archived: true },
+        ]);
+        render(<AcompanharTreinoPage />);
+        await screen.findByRole('button', { name: 'Supino reto' });
+        expect(
+            screen.queryByLabelText('Treino em exibição'),
+        ).not.toBeInTheDocument();
     });
 });

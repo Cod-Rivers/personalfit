@@ -93,6 +93,7 @@ import {
     isOfflineError,
 } from '@/libs/offline/personalCache';
 import { pickPrescribedPlanning } from '@/libs/prescribedPlan';
+import PlanSwitcher from './PlanSwitcher';
 import { Api } from '@/libs/api';
 import {
     GROUP_TECHNIQUE_CATALOG,
@@ -151,6 +152,7 @@ import {
     blockRecoverySeconds,
     blockRestLabel,
     circuitGuides,
+    circuitMethodFromText,
     secondsPerRepFromText,
     type CircuitExercise,
 } from '@/libs/circuitPlan';
@@ -198,7 +200,15 @@ function nextInSameGroup(
         : null;
 }
 
+/** Trocar de plano remonta a tela: treino escolhido, seleção, "feito" e
+ * registros são do plano que estava aberto e não podem passar para o outro. */
 export default function AcompanharTreinoPage() {
+    const { id } = useParams<{ id: string }>();
+    const planningId = useSearchParams().get('planningId') ?? '';
+    return <AcompanharTreino key={`${id}:${planningId}`} />;
+}
+
+function AcompanharTreino() {
     const router = useRouter();
     const params = useParams<{ id: string }>();
     const searchParams = useSearchParams();
@@ -207,6 +217,8 @@ export default function AcompanharTreinoPage() {
 
     const [studentName, setStudentName] = useState('');
     const [macro, setMacro] = useState<MacrocycleResponse | null>(null);
+    /** Todos os planos do aluno, para o seletor do cabeçalho. */
+    const [plannings, setPlannings] = useState<MacrocycleResponse[]>([]);
     const [logs, setLogs] = useState<NewWorkoutLogResponse[]>([]);
     /** Registros da semana não carregaram: a linha não afirma "ainda não
      * fez" sem saber (ver WeekRecord). */
@@ -419,16 +431,29 @@ export default function AcompanharTreinoPage() {
      * atendimento e caía em "este plano ainda não foi aberto neste aparelho". */
     const loadPlan = useCallback(async () => {
         const fromQuery = searchParams.get('planningId');
+        if (fromQuery) {
+            // Só alimenta o seletor de planos: não segura nem derruba a tela.
+            void getStudentPlannings(studentId)
+                .then((list) => {
+                    setPlannings(list);
+                    void cacheStudentPlannings(studentId, list);
+                })
+                .catch(async () => {
+                    const cached = await getCachedStudentPlannings(studentId);
+                    if (cached) setPlannings(cached);
+                });
+        }
         try {
             let planningId = fromQuery;
             if (!planningId) {
-                const plannings = await getStudentPlannings(studentId);
+                const list = await getStudentPlannings(studentId);
+                setPlannings(list);
                 // É a lista que diz, offline, qual plano é o do aluno.
-                void cacheStudentPlannings(studentId, plannings);
+                void cacheStudentPlannings(studentId, list);
                 // O plano que o personal montou — o aluno pode ter também um
                 // plano comprado na loja ativo (ver pickPrescribedPlanning).
                 // Arquivada não conta: o aluno não a vê mais.
-                const picked = pickPrescribedPlanning(plannings);
+                const picked = pickPrescribedPlanning(list);
                 if (!picked) {
                     setNoPlan(true);
                     return;
@@ -457,6 +482,7 @@ export default function AcompanharTreinoPage() {
                 }
                 const cachedPlannings =
                     await getCachedStudentPlannings(studentId);
+                if (cachedPlannings) setPlannings(cachedPlannings);
                 const targetId =
                     fromQuery ??
                     (cachedPlannings
@@ -1207,10 +1233,26 @@ export default function AcompanharTreinoPage() {
         );
     }
 
+    const planSwitcher = (
+        <PlanSwitcher
+            plannings={plannings}
+            currentId={macro?.id ?? searchParams.get('planningId') ?? ''}
+            disabled={busy}
+            onSelect={(id) =>
+                router.replace(
+                    `/personal/aluno/${studentId}/acompanhar?planningId=${id}`,
+                )
+            }
+        />
+    );
+
     if (pageError) {
         return (
             <div className={s.page}>
                 <div className={s.container}>
+                    {/* Sem rede, um plano pode não estar no aparelho e o
+                        outro sim: dá para voltar para ele daqui. */}
+                    {planSwitcher}
                     <div className={s.errorBox}>{pageError}</div>
                     <button
                         className={s.btnBack}
@@ -1272,6 +1314,8 @@ export default function AcompanharTreinoPage() {
                         </button>
                     </div>
                 </div>
+
+                {planSwitcher}
 
                 <LastCommentBanner studentId={studentId} />
 
@@ -1525,6 +1569,7 @@ export default function AcompanharTreinoPage() {
                                                             block.length - 1 &&
                                                         !asCircuit
                                                     }
+                                                    inCircuit={asCircuit}
                                                     showActions={!isOfflineData}
                                                     busy={busy}
                                                     done={doneExerciseIds.has(
@@ -2045,6 +2090,7 @@ function toCircuitExercise(ex: ExerciseResponse): CircuitExercise {
         series_label: ex.series_label,
         rest: ex.rest_seconds,
         secondsPerRep: secondsPerRepFromText(ex.comments),
+        ...circuitMethodFromText(ex.comments, ex.timed),
     };
 }
 

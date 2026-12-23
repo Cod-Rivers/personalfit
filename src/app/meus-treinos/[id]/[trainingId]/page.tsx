@@ -45,6 +45,7 @@ import {
 import WeekCompletionSummary from '@/components/features/WeekCompletionSummary';
 import { ExerciseLog } from '../../../../components/features/types';
 import Button from '@/components/atoms/Button';
+import { describeSeries } from '@/libs/seriesPrescription';
 import CircuitTimer, {
     type CircuitTimerHandle,
 } from '@/components/molecules/CircuitTimer';
@@ -52,6 +53,7 @@ import {
     blockRecoverySeconds,
     blockRestLabel,
     circuitGuides,
+    circuitMethodFromText,
     secondsPerRepFromText,
     type CircuitExercise,
 } from '@/libs/circuitPlan';
@@ -140,6 +142,7 @@ function toCircuit(group: ExerciseLog[]): CircuitExercise[] {
         series_label: e.series_label,
         rest: e.restTime,
         secondsPerRep: secondsPerRepFromText(e.comments),
+        ...circuitMethodFromText(e.comments, e.timed),
     }));
 }
 
@@ -1345,9 +1348,15 @@ export default function MeusTreinosExercisesPage({
                     <ul className={`${styles.exerciseListContainer} space-y-3`}>
                         {exerciseGroups.map((group) => {
                             const isCombo = group.length > 1;
+                            const inCircuit =
+                                isCombo && circuitGuides(toCircuit(group));
                             const items = group.map((exercise) => {
                                 const suggestion = loadSuggestions[exercise.id];
                                 const done = doneIds.has(exercise.id);
+                                const series = describeSeries(
+                                    exercise,
+                                    inCircuit,
+                                );
                                 // O círculo de "feito" é irmão do botão, não
                                 // filho: um <button> não pode conter outro
                                 // controle. Fica por cima, no canto direito
@@ -1388,6 +1397,18 @@ export default function MeusTreinosExercisesPage({
                                                     >
                                                         {exercise.name}
                                                     </span>
+                                                    {series.value !== '—' && (
+                                                        <span
+                                                            className={
+                                                                styles.exerciseSeries
+                                                            }
+                                                        >
+                                                            {series.label}:{' '}
+                                                            <strong>
+                                                                {series.value}
+                                                            </strong>
+                                                        </span>
+                                                    )}
                                                     {suggestion?.suggestedKg !=
                                                     null ? (
                                                         <span
